@@ -223,7 +223,12 @@ createApp({
         // --- Lifecycle ---
         onMounted(() => {
             const savedTheme = localStorage.getItem('theme');
-            isDark.value = savedTheme !== 'light';
+            if (savedTheme) {
+                isDark.value = savedTheme !== 'light';
+            } else {
+                // System preference detection
+                isDark.value = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            }
             applyTheme();
             fetchRates();
             updatePNL();
