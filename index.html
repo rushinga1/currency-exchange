@@ -3,156 +3,228 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CurrenX | Economics Exchange Simulator</title>
-    <meta name="description" content="A premium interactive currency exchange simulator for economics students to practice real-world trading and market analysis.">
+    <title>CurrenX Terminal | Advanced Economics Exchange</title>
+    <meta name="description" content="Professional economics exchange simulator with real-time analytics and portfolio management.">
     <link rel="stylesheet" href="style.css">
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="dark-theme">
     <div id="app" v-cloak>
-        <!-- Layout will go here -->
-        <header>
-            <div class="logo">
-                <i data-lucide="trending-up"></i>
-                <span>CurrenX</span>
-            </div>
-            <div class="actions">
-                <button @click="toggleTheme" class="icon-btn" title="Toggle Theme">
+        <div class="app-wrapper">
+            <!-- Sidebar Navigation -->
+            <aside>
+                <div class="logo-container">
+                    <div class="logo-icon">
+                        <i data-lucide="bar-chart-3"></i>
+                    </div>
+                    <span>CurrenX</span>
+                </div>
+                
+                <nav>
+                    <div class="nav-item active">
+                        <i data-lucide="layout-dashboard"></i>
+                        <span>Terminal</span>
+                    </div>
+                    <div class="nav-item" @click="triggerFluctuation">
+                        <i data-lucide="zap"></i>
+                        <span>Volatility Test</span>
+                    </div>
+                    <div class="nav-item" @click="fetchRates">
+                        <i data-lucide="refresh-cw"></i>
+                        <span>Sync Market</span>
+                    </div>
+                    <div class="nav-item" @click="resetPortfolio">
+                        <i data-lucide="database"></i>
+                        <span>Clear Data</span>
+                    </div>
+                </nav>
+
+                <div class="theme-toggle nav-item" @click="toggleTheme">
                     <i :data-lucide="isDark ? 'sun' : 'moon'"></i>
-                </button>
-                <button @click="resetPortfolio" class="btn btn-outline" title="Reset Portfolio">
-                    <i data-lucide="refresh-cw"></i> Reset
-                </button>
-            </div>
-        </header>
-
-        <main class="container">
-            <section class="hero">
-                <h1>Market Terminal</h1>
-                <p>Simulate real-world currency fluctuations and track your trading performance.</p>
-            </section>
-
-            <div class="dashboard-grid">
-                <!-- Rates & Conversion -->
-                <div class="card glass">
-                    <div class="card-header">
-                        <h2>Live Market Rates</h2>
-                        <button @click="fetchRates" class="icon-btn mini" :class="{ loading: isFetching }">
-                            <i data-lucide="rotate-cw"></i>
-                        </button>
-                    </div>
-                    <div class="table-container">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Currency</th>
-                                    <th>Rate (USD)</th>
-                                    <th>Change</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr v-for="(rate, cur) in filteredRates" :key="cur">
-                                    <td>
-                                        <div class="currency-info">
-                                            <span class="flag">{{ getFlag(cur) }}</span>
-                                            <strong>{{ cur }}</strong>
-                                        </div>
-                                    </td>
-                                    <td>{{ formatNumber(rate) }}</td>
-                                    <td :class="getTrendClass(cur)">
-                                        {{ getTrendSymbol(cur) }} {{ formatPercent(trends[cur]) }}
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+                    <span>{{ isDark ? 'Light' : 'Dark' }} Mode</span>
                 </div>
+            </aside>
 
-                <div class="card glass primary">
-                    <h2>Quick Exchange</h2>
-                    <form @submit.prevent="executeTrade" class="exchange-form">
-                        <div class="form-group">
-                            <label>From</label>
-                            <div class="input-wrapper">
-                                <select v-model="trade.from">
-                                    <option v-for="cur in currencies" :value="cur">{{ cur }}</option>
-                                </select>
-                                <input type="number" v-model.number="trade.amount" placeholder="0.00" step="0.01">
-                            </div>
-                        </div>
-                        <div class="swap-icon">
-                            <i data-lucide="arrow-down"></i>
-                        </div>
-                        <div class="form-group">
-                            <label>To</label>
-                            <div class="input-wrapper">
-                                <select v-model="trade.to">
-                                    <option v-for="cur in currencies" :value="cur">{{ cur }}</option>
-                                </select>
-                                <div class="output-preview">
-                                    {{ formatNumber(previewResult) }}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="fee-info" :class="{ 'high-fee': currentFee > 0.015 }">
-                            <span>Service Fee ({{ formatPercent(currentFee) }}):</span>
-                            <strong>{{ formatCurrency(feeAmount, trade.from) }}</strong>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary full-width" :disabled="!canTrade">
-                            Exchange Funds
-                        </button>
-                    </form>
-                </div>
-
-                <!-- Portfolio & History -->
-                <div class="card glass portfolio">
-                    <div class="stat">
-                        <label>Virtual Balance</label>
-                        <div class="value">{{ formatCurrency(portfolio.balance, 'USD') }}</div>
+            <!-- Main Terminal -->
+            <main>
+                <header>
+                    <div class="search-bar">
+                        <i data-lucide="search"></i>
+                        <input type="text" placeholder="Search markets, assets...">
                     </div>
-                    <div class="stat">
-                        <label>Net Profit/Loss</label>
-                        <div class="value" :class="portfolio.pnl >= 0 ? 'pos' : 'neg'">
+                    <div class="user-profile">
+                        <span class="status-dot"></span>
+                        <strong>Market Terminal Active</strong>
+                    </div>
+                </header>
+
+                <!-- Top Statistics -->
+                <div class="top-stats">
+                    <div class="stat-card">
+                        <div class="stat-label">Net Liquidity</div>
+                        <div class="stat-value">{{ formatCurrency(portfolio.balance, 'USD') }}</div>
+                        <div class="stat-trend" :class="portfolio.pnl >= 0 ? 'pos' : 'neg'">
+                            {{ portfolio.pnl >= 0 ? '+' : '' }}{{ formatPercent(portfolio.pnl / 10000) }}
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Realized P/L</div>
+                        <div class="stat-value" :class="portfolio.pnl >= 0 ? 'pos' : 'neg'">
                             {{ portfolio.pnl >= 0 ? '+' : '' }}{{ formatCurrency(portfolio.pnl, 'USD') }}
                         </div>
                     </div>
-                    <button @click="triggerFluctuation" class="btn btn-accent full-width">
-                        <i data-lucide="zap"></i> Trigger Fluctuation
-                    </button>
-                </div>
-
-                <div class="card glass history">
-                    <h2>Transaction History</h2>
-                    <div class="history-list">
-                        <div v-for="log in history" :key="log.id" class="history-item">
-                            <div class="log-details">
-                                <span class="time">{{ formatTime(log.timestamp) }}</span>
-                                <p>{{ formatNumber(log.amount) }} {{ log.from }} &rarr; {{ formatNumber(log.result) }} {{ log.to }}</p>
-                            </div>
-                            <div class="log-fee">Fee: {{ formatNumber(log.fee) }} {{ log.from }}</div>
-                        </div>
-                        <div v-if="history.length === 0" class="empty-state">
-                            No transactions yet.
+                    <div class="stat-card">
+                        <div class="stat-label">Active Fee</div>
+                        <div class="stat-value" :class="{ 'neg': currentFee > 0.015 }">
+                            {{ formatPercent(currentFee) }}
                         </div>
                     </div>
                 </div>
-            </div>
-        </main>
 
-        <div v-if="alert" class="alert-overlay" @click="alert = null">
-            <div class="alert-card glass" :class="alert.type">
-                <h3>{{ alert.title }}</h3>
-                <p>{{ alert.message }}</p>
-                <button class="btn mini">Dismiss</button>
-            </div>
+                <!-- Main Content Grid -->
+                <div class="main-grid">
+                    <!-- Analytics Section -->
+                    <div class="widget">
+                        <div class="widget-header">
+                            <h2 class="widget-title">Market Overview</h2>
+                            <div class="badge">Live Analytics</div>
+                        </div>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Asset</th>
+                                        <th>Current Rate</th>
+                                        <th>24h Change</th>
+                                        <th>Trend</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="(rate, cur) in filteredRates" :key="cur">
+                                        <td>
+                                            <div class="currency-info">
+                                                <span class="flag">{{ getFlag(cur) }}</span>
+                                                <strong>{{ cur }}</strong>
+                                            </div>
+                                        </td>
+                                        <td class="rate-value">{{ formatNumber(rate) }}</td>
+                                        <td :class="getTrendClass(cur)">
+                                            {{ getTrendSymbol(cur) }} {{ formatPercent(trends[cur]) }}
+                                        </td>
+                                        <td>
+                                            <div class="mini-graph" :class="getTrendClass(cur)">
+                                                <!-- Simplified SVG trendline -->
+                                                <svg width="60" height="20">
+                                                    <path :d="generateTrendPath(cur)" fill="none" stroke="currentColor" stroke-width="2" />
+                                                </svg>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Trade Terminal -->
+                    <div class="widget scanning">
+                        <div class="widget-header">
+                            <h2 class="widget-title">Quick Trade</h2>
+                        </div>
+                        <form @submit.prevent="executeTrade" class="terminal">
+                            <div class="input-group">
+                                <div class="input-meta">
+                                    <span>From Asset</span>
+                                    <span>Holdings: {{ formatNumber(portfolio.holdings[trade.from]) }}</span>
+                                </div>
+                                <div class="input-row">
+                                    <select v-model="trade.from" class="currency-select">
+                                        <option v-for="cur in currencies" :value="cur">{{ cur }}</option>
+                                    </select>
+                                    <input type="number" v-model.number="trade.amount" class="amount-input" placeholder="0.00">
+                                </div>
+                            </div>
+
+                            <button type="button" class="swap-btn" @click="swapCurrencies">
+                                <i data-lucide="arrow-down"></i>
+                            </button>
+
+                            <div class="input-group">
+                                <div class="input-meta">
+                                    <span>To Asset (Estimated)</span>
+                                    <span>Fee: {{ formatCurrency(feeAmount, trade.from) }}</span>
+                                </div>
+                                <div class="input-row">
+                                    <select v-model="trade.to" class="currency-select">
+                                        <option v-for="cur in currencies" :value="cur">{{ cur }}</option>
+                                    </select>
+                                    <div class="amount-input preview">
+                                        {{ formatNumber(previewResult) }}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary" :disabled="!canTrade">
+                                Execute Contract
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- History Widget -->
+                    <div class="widget" style="grid-column: span 2;">
+                        <div class="widget-header">
+                            <h2 class="widget-title">Activity Log</h2>
+                        </div>
+                        <div class="history-list">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Timestamp</th>
+                                        <th>Pair</th>
+                                        <th>Volume</th>
+                                        <th>Result</th>
+                                        <th>Fee</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="log in history" :key="log.id">
+                                        <td>{{ formatTime(log.timestamp) }}</td>
+                                        <td><strong>{{ log.from }}/{{ log.to }}</strong></td>
+                                        <td>{{ formatNumber(log.amount) }} {{ log.from }}</td>
+                                        <td class="pos">+{{ formatNumber(log.result) }} {{ log.to }}</td>
+                                        <td :class="{ 'neg': log.feePercent > 0.015 }">{{ formatPercent(log.feePercent) }}</td>
+                                        <td><span class="badge success">Confirmed</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div v-if="history.length === 0" class="empty-state">
+                                NO TRANSACTION DATA AVAILABLE
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
         </div>
+
+        <!-- Advanced Alert Overlay -->
+        <transition name="fade">
+            <div v-if="alert" class="alert-overlay" @click="alert = null">
+                <div class="alert-card glass" :class="alert.type">
+                    <div class="alert-icon">
+                        <i :data-lucide="alert.type === 'warning' ? 'alert-triangle' : 'info'"></i>
+                    </div>
+                    <h3>{{ alert.title }}</h3>
+                    <p>{{ alert.message }}</p>
+                    <button class="btn btn-outline full-width">Acknowledge</button>
+                </div>
+            </div>
+        </transition>
     </div>
 
     <!-- Vue 3 CDN -->

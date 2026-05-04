@@ -7,7 +7,6 @@ createApp({
         const isFetching = ref(false);
         const currencies = ['USD', 'EUR', 'GBP', 'JPY', 'CAD'];
         
-        // Initial rates (fallback/mock)
         const rates = reactive({
             USD: 1,
             EUR: 0.92,
@@ -16,15 +15,22 @@ createApp({
             CAD: 1.35
         });
 
-        // Track trends (percentage change)
         const trends = reactive({
             USD: 0, EUR: 0, GBP: 0, JPY: 0, CAD: 0
         });
 
-        // Portfolio state from localStorage or default
+        // Mock data for mini trendlines
+        const trendData = reactive({
+            USD: [10, 10, 10, 10, 10],
+            EUR: [8, 9, 7, 10, 9],
+            GBP: [12, 10, 11, 9, 10],
+            JPY: [5, 7, 10, 12, 15],
+            CAD: [10, 11, 10, 9, 8]
+        });
+
         const portfolio = reactive(JSON.parse(localStorage.getItem('portfolio')) || {
-            balance: 10000, // Total value in USD
-            pnl: 0,         // Profit/Loss relative to initial $10k
+            balance: 10000,
+            pnl: 0,
             holdings: { USD: 10000, EUR: 0, GBP: 0, JPY: 0, CAD: 0 }
         });
 
@@ -45,10 +51,7 @@ createApp({
             return res;
         });
 
-        // Dynamic fee for the current trade
         const currentFee = computed(() => {
-            // Seed the random with the amount to keep it stable while typing, 
-            // but unique per "potential" transaction
             const seed = (trade.amount || 0) + trade.from.charCodeAt(0) + trade.to.charCodeAt(0);
             const random = (Math.abs(Math.sin(seed)) * 1000) % 1;
             return (random * (0.02 - 0.005) + 0.005);
@@ -86,12 +89,15 @@ createApp({
                         const oldRate = rates[cur];
                         rates[cur] = data.rates[cur];
                         trends[cur] = (rates[cur] - oldRate) / oldRate;
+                        
+                        // Update trend path data
+                        trendData[cur].shift();
+                        trendData[cur].push(10 + (trends[cur] * 100));
                     }
                 });
                 updatePNL();
             } catch (err) {
-                console.warn("Live API unavailable, using simulation logic");
-                triggerFluctuation(false); // Silent fluctuation if API fails
+                triggerFluctuation(false);
             } finally {
                 setTimeout(() => isFetching.value = false, 800);
             }
@@ -104,11 +110,20 @@ createApp({
                 const oldRate = rates[cur];
                 rates[cur] = rates[cur] * (1 + change);
                 trends[cur] = (rates[cur] - oldRate) / oldRate;
+                
+                trendData[cur].shift();
+                trendData[cur].push(10 + (change * 100));
             });
             updatePNL();
             if (withAlert) {
-                showAlert('Market Volatility', 'Central banks have adjusted rates! Market conditions have shifted by ±5%.', 'warning');
+                showAlert('Market Volatility', 'Significant market activity detected across all major currency pairs.', 'warning');
             }
+        };
+
+        const swapCurrencies = () => {
+            const temp = trade.from;
+            trade.from = trade.to;
+            trade.to = temp;
         };
 
         const executeTrade = () => {
@@ -117,11 +132,9 @@ createApp({
             const fee = feeAmount.value;
             const result = previewResult.value;
 
-            // Update Holdings
             portfolio.holdings[trade.from] -= trade.amount;
             portfolio.holdings[trade.to] += result;
             
-            // Log Transaction
             const log = {
                 id: Date.now(),
                 timestamp: new Date().toISOString(),
@@ -134,14 +147,8 @@ createApp({
             };
 
             history.value.unshift(log);
-            
-            if (currentFee.value > 0.015) {
-                showAlert('High Service Fee', `This transaction incurred a higher-than-average fee of ${formatPercent(currentFee.value)}.`, 'warning');
-            }
-
             updatePNL();
             saveData();
-            
             trade.amount = null;
         };
 
@@ -155,7 +162,7 @@ createApp({
         };
 
         const resetPortfolio = () => {
-            if (confirm("Reset simulation? This will restore your $10,000 USD balance and clear history.")) {
+            if (confirm("Execute system reset? All position data and logs will be purged.")) {
                 Object.assign(portfolio, {
                     balance: 10000,
                     pnl: 0,
@@ -163,7 +170,7 @@ createApp({
                 });
                 history.value = [];
                 saveData();
-                showAlert('Portfolio Reset', 'Your simulation has been reset to initial conditions.', 'info');
+                showAlert('System Purge', 'Portfolio data reset to initial state.', 'info');
             }
         };
 
@@ -187,6 +194,15 @@ createApp({
             localStorage.setItem('history', JSON.stringify(history.value));
         };
 
+        const generateTrendPath = (cur) => {
+            const points = trendData[cur];
+            let d = `M 0 ${20 - points[0]}`;
+            for (let i = 1; i < points.length; i++) {
+                d += ` L ${(i / (points.length - 1)) * 60} ${20 - points[i]}`;
+            }
+            return d;
+        };
+
         // --- Helpers ---
         const formatNumber = (val) => Number(val).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 });
         const formatCurrency = (val, cur) => {
@@ -195,7 +211,7 @@ createApp({
         const formatPercent = (val) => (val * 100).toFixed(2) + '%';
         const formatTime = (ts) => {
             const date = new Date(ts);
-            return `${date.toLocaleDateString()} ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+            return `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}:${date.getSeconds().toString().padStart(2, '0')}`;
         };
         const getFlag = (cur) => {
             const flags = { USD: '🇺🇸', EUR: '🇪🇺', GBP: '🇬🇧', JPY: '🇯🇵', CAD: '🇨🇦' };
@@ -209,12 +225,10 @@ createApp({
             const savedTheme = localStorage.getItem('theme');
             isDark.value = savedTheme !== 'light';
             applyTheme();
-            
             fetchRates();
             updatePNL();
         });
 
-        // Keep icons updated when history changes
         watch(history, () => {
             setTimeout(() => lucide.createIcons(), 0);
         }, { deep: true });
@@ -223,8 +237,8 @@ createApp({
             isDark, isFetching, currencies, rates, filteredRates, trends,
             portfolio, history, trade, alert,
             currentFee, previewResult, feeAmount, canTrade,
-            fetchRates, triggerFluctuation, executeTrade, resetPortfolio, toggleTheme,
-            formatNumber, formatCurrency, formatPercent, formatTime, getFlag, getTrendClass, getTrendSymbol
+            fetchRates, triggerFluctuation, executeTrade, resetPortfolio, toggleTheme, swapCurrencies,
+            formatNumber, formatCurrency, formatPercent, formatTime, getFlag, getTrendClass, getTrendSymbol, generateTrendPath
         };
     }
 }).mount('#app');
