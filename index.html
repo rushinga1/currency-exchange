@@ -256,13 +256,13 @@
         <!-- Advanced Alert Overlay -->
         <transition name="fade">
             <div v-if="alert" class="alert-overlay" @click="alert = null">
-                <div class="alert-card glass" :class="alert.type">
+                <div class="alert-card" :class="alert.type">
                     <div class="alert-icon">
-                        <i :data-lucide="alert.type === 'warning' ? 'alert-triangle' : 'info'"></i>
+                        <i :data-lucide="alert.type === 'warning' ? 'alert-circle' : 'info'"></i>
                     </div>
                     <h3>{{ alert.title }}</h3>
                     <p>{{ alert.message }}</p>
-                    <button class="btn btn-outline full-width">Acknowledge</button>
+                    <button class="btn-acknowledge">Acknowledge</button>
                 </div>
             </div>
         </transition>
