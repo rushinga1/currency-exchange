@@ -407,3 +407,106 @@ tr:last-child td { border: none; }
 
 .pos { color: var(--success); }
 .neg { color: var(--danger); }
+
+/* Advanced System Footer */
+.system-footer {
+    background: var(--bg-sidebar);
+    backdrop-filter: blur(var(--glass-blur));
+    border-top: 1px solid var(--border-dim);
+    position: fixed;
+    bottom: 0;
+    left: 280px; /* Aligned with sidebar */
+    right: 0;
+    z-index: 90;
+}
+
+.footer-ticker {
+    background: rgba(0, 0, 0, 0.2);
+    border-bottom: 1px solid var(--border-dim);
+    padding: 0.5rem 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.ticker-content {
+    display: inline-block;
+    animation: ticker 30s linear infinite;
+    padding-left: 100%;
+}
+
+.ticker-content span {
+    margin-right: 3rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--text-mid);
+}
+
+.ticker-content strong { color: var(--accent-primary); }
+
+@keyframes ticker {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-100%); }
+}
+
+.footer-main {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 2rem;
+}
+
+.system-info {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-low);
+}
+
+.status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--success);
+    font-weight: 700;
+}
+
+.pulse {
+    width: 6px;
+    height: 6px;
+    background: var(--success);
+    border-radius: 50%;
+    box-shadow: 0 0 0 rgba(34, 197, 94, 0.4);
+    animation: pulse-ring 2s infinite;
+}
+
+@keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+    70% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+
+.divider {
+    width: 1px;
+    height: 12px;
+    background: var(--border-dim);
+}
+
+.monospace { color: var(--text-mid); }
+
+.footer-copy {
+    font-size: 0.65rem;
+    color: var(--text-low);
+    letter-spacing: 0.05em;
+}
+
+/* Adjust main padding to account for fixed footer */
+main {
+    padding-bottom: 120px;
+}
+
+@media (max-width: 1024px) {
+    .system-footer { left: 0; }
+    .footer-main { flex-direction: column; gap: 0.5rem; text-align: center; }
+}

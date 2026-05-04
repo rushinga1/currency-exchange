@@ -212,6 +212,42 @@
             </main>
         </div>
 
+        <!-- Advanced Footer -->
+        <footer class="system-footer">
+            <div class="footer-ticker">
+                <div class="ticker-content">
+                    <span v-for="(rate, cur) in filteredRates" :key="cur">
+                        <strong>{{ cur }}/USD:</strong> {{ formatNumber(rate) }} 
+                        <small :class="getTrendClass(cur)">({{ getTrendSymbol(cur) }}{{ formatPercent(trends[cur]) }})</small>
+                    </span>
+                    <!-- Duplicate for seamless scrolling -->
+                    <span v-for="(rate, cur) in filteredRates" :key="'dup-' + cur">
+                        <strong>{{ cur }}/USD:</strong> {{ formatNumber(rate) }} 
+                        <small :class="getTrendClass(cur)">({{ getTrendSymbol(cur) }}{{ formatPercent(trends[cur]) }})</small>
+                    </span>
+                </div>
+            </div>
+            <div class="footer-main">
+                <div class="system-info">
+                    <div class="status-indicator">
+                        <span class="pulse"></span>
+                        SYSTEM CORE: SECURE
+                    </div>
+                    <div class="divider"></div>
+                    <div class="system-metric">
+                        LATENCY: <span class="monospace">24ms</span>
+                    </div>
+                    <div class="divider"></div>
+                    <div class="system-metric">
+                        VERSION: <span class="monospace">1.8.4-PRO</span>
+                    </div>
+                </div>
+                <div class="footer-copy">
+                    &copy; 2026 CURRENX TERMINAL. ALL MARKET DATA IS SIMULATED FOR EDUCATIONAL PURPOSES.
+                </div>
+            </div>
+        </footer>
+
         <!-- Advanced Alert Overlay -->
         <transition name="fade">
             <div v-if="alert" class="alert-overlay" @click="alert = null">
