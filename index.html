@@ -235,10 +235,15 @@
                     </div>
                     <div class="divider"></div>
                     <div class="system-metric">
+                        SYNC: <span class="monospace" :class="{ 'loading': isFetching }">{{ lastUpdated }}</span>
+                    </div>
+                    <div class="divider"></div>
+                    <div class="system-metric">
                         LATENCY: <span class="monospace">24ms</span>
                     </div>
                     <div class="divider"></div>
                     <div class="system-metric">
+                        <span class="live-badge">LIVE</span>
                         VERSION: <span class="monospace">1.8.4-PRO</span>
                     </div>
                 </div>

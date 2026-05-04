@@ -1,10 +1,11 @@
-const { createApp, ref, reactive, computed, onMounted, watch } = Vue;
+const { createApp, ref, reactive, computed, onMounted, onUnmounted, watch } = Vue;
 
 createApp({
     setup() {
         // --- State ---
         const isDark = ref(true);
         const isFetching = ref(false);
+        const lastUpdated = ref(new Date().toLocaleTimeString());
         const currencies = ['USD', 'EUR', 'GBP', 'JPY', 'CAD'];
         
         const rates = reactive({
@@ -19,7 +20,6 @@ createApp({
             USD: 0, EUR: 0, GBP: 0, JPY: 0, CAD: 0
         });
 
-        // Mock data for mini trendlines
         const trendData = reactive({
             USD: [10, 10, 10, 10, 10],
             EUR: [8, 9, 7, 10, 9],
@@ -43,6 +43,7 @@ createApp({
         });
 
         const alert = ref(null);
+        let syncInterval = null;
 
         // --- Computed ---
         const filteredRates = computed(() => {
@@ -78,6 +79,7 @@ createApp({
 
         // --- Methods ---
         const fetchRates = async () => {
+            if (isFetching.value) return;
             isFetching.value = true;
             try {
                 const res = await fetch('https://api.frankfurter.app/latest?from=USD');
@@ -90,16 +92,17 @@ createApp({
                         rates[cur] = data.rates[cur];
                         trends[cur] = (rates[cur] - oldRate) / oldRate;
                         
-                        // Update trend path data
                         trendData[cur].shift();
                         trendData[cur].push(10 + (trends[cur] * 100));
                     }
                 });
+                lastUpdated.value = new Date().toLocaleTimeString();
                 updatePNL();
             } catch (err) {
+                console.warn("Live API unavailable, using simulation logic");
                 triggerFluctuation(false);
             } finally {
-                setTimeout(() => isFetching.value = false, 800);
+                setTimeout(() => isFetching.value = false, 1500);
             }
         };
 
@@ -115,6 +118,7 @@ createApp({
                 trendData[cur].push(10 + (change * 100));
             });
             updatePNL();
+            lastUpdated.value = new Date().toLocaleTimeString();
             if (withAlert) {
                 showAlert('Market Volatility', 'Significant market activity detected across all major currency pairs.', 'warning');
             }
@@ -203,35 +207,25 @@ createApp({
             return d;
         };
 
-        // --- Helpers ---
-        const formatNumber = (val) => Number(val).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-        const formatCurrency = (val, cur) => {
-            return new Intl.NumberFormat('en-US', { style: 'currency', currency: cur }).format(val);
-        };
-        const formatPercent = (val) => (val * 100).toFixed(2) + '%';
-        const formatTime = (ts) => {
-            const date = new Date(ts);
-            return `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}:${date.getSeconds().toString().padStart(2, '0')}`;
-        };
-        const getFlag = (cur) => {
-            const flags = { USD: '🇺🇸', EUR: '🇪🇺', GBP: '🇬🇧', JPY: '🇯🇵', CAD: '🇨🇦' };
-            return flags[cur] || '🏳️';
-        };
-        const getTrendClass = (cur) => trends[cur] >= 0 ? 'pos' : 'neg';
-        const getTrendSymbol = (cur) => trends[cur] >= 0 ? '▴' : '▾';
-
         // --- Lifecycle ---
         onMounted(() => {
             const savedTheme = localStorage.getItem('theme');
             if (savedTheme) {
                 isDark.value = savedTheme !== 'light';
             } else {
-                // System preference detection
                 isDark.value = window.matchMedia('(prefers-color-scheme: dark)').matches;
             }
             applyTheme();
+            
             fetchRates();
             updatePNL();
+
+            // Auto-polling every 60 seconds
+            syncInterval = setInterval(fetchRates, 60000);
+        });
+
+        onUnmounted(() => {
+            if (syncInterval) clearInterval(syncInterval);
         });
 
         watch(history, () => {
@@ -239,7 +233,7 @@ createApp({
         }, { deep: true });
 
         return {
-            isDark, isFetching, currencies, rates, filteredRates, trends,
+            isDark, isFetching, lastUpdated, currencies, rates, filteredRates, trends,
             portfolio, history, trade, alert,
             currentFee, previewResult, feeAmount, canTrade,
             fetchRates, triggerFluctuation, executeTrade, resetPortfolio, toggleTheme, swapCurrencies,
