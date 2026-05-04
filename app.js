@@ -6,6 +6,8 @@ createApp({
         const isDark = ref(true);
         const isFetching = ref(false);
         const currencies = ['USD', 'EUR', 'GBP', 'JPY', 'CAD'];
+        
+        // Initial rates (fallback/mock)
         const rates = reactive({
             USD: 1,
             EUR: 0.92,
@@ -13,14 +15,16 @@ createApp({
             JPY: 151.6,
             CAD: 1.35
         });
-        const baseRates = { ...rates }; // To calculate P/L relative to initial
+
+        // Track trends (percentage change)
         const trends = reactive({
             USD: 0, EUR: 0, GBP: 0, JPY: 0, CAD: 0
         });
 
+        // Portfolio state from localStorage or default
         const portfolio = reactive(JSON.parse(localStorage.getItem('portfolio')) || {
-            balance: 10000,
-            pnl: 0,
+            balance: 10000, // Total value in USD
+            pnl: 0,         // Profit/Loss relative to initial $10k
             holdings: { USD: 10000, EUR: 0, GBP: 0, JPY: 0, CAD: 0 }
         });
 
@@ -41,12 +45,13 @@ createApp({
             return res;
         });
 
+        // Dynamic fee for the current trade
         const currentFee = computed(() => {
-            // Random fee between 0.5% and 2%
-            // In a real app, this might be fixed or dynamic based on market
-            // For the task, we generate it per session or per trade.
-            // Let's generate a "session fee" that refreshes slightly.
-            return (Math.random() * (0.02 - 0.005) + 0.005);
+            // Seed the random with the amount to keep it stable while typing, 
+            // but unique per "potential" transaction
+            const seed = (trade.amount || 0) + trade.from.charCodeAt(0) + trade.to.charCodeAt(0);
+            const random = (Math.abs(Math.sin(seed)) * 1000) % 1;
+            return (random * (0.02 - 0.005) + 0.005);
         });
 
         const previewResult = computed(() => {
@@ -65,19 +70,19 @@ createApp({
         });
 
         const canTrade = computed(() => {
-            return trade.amount > 0 && trade.amount <= (portfolio.holdings[trade.from] || 0);
+            return trade.amount > 0 && trade.amount <= (portfolio.holdings[trade.from] || 0) && trade.from !== trade.to;
         });
 
         // --- Methods ---
         const fetchRates = async () => {
             isFetching.value = true;
             try {
-                // Using Frankfurter API (Free, no key required)
                 const res = await fetch('https://api.frankfurter.app/latest?from=USD');
+                if (!res.ok) throw new Error('API unstable');
                 const data = await res.json();
                 
-                Object.keys(data.rates).forEach(cur => {
-                    if (currencies.includes(cur)) {
+                currencies.forEach(cur => {
+                    if (data.rates[cur] && cur !== 'USD') {
                         const oldRate = rates[cur];
                         rates[cur] = data.rates[cur];
                         trends[cur] = (rates[cur] - oldRate) / oldRate;
@@ -85,15 +90,14 @@ createApp({
                 });
                 updatePNL();
             } catch (err) {
-                console.error("Failed to fetch live rates, using mock data", err);
-                // Mock fluctuation if API fails
-                triggerFluctuation();
+                console.warn("Live API unavailable, using simulation logic");
+                triggerFluctuation(false); // Silent fluctuation if API fails
             } finally {
                 setTimeout(() => isFetching.value = false, 800);
             }
         };
 
-        const triggerFluctuation = () => {
+        const triggerFluctuation = (withAlert = true) => {
             currencies.forEach(cur => {
                 if (cur === 'USD') return;
                 const change = (Math.random() * 0.1) - 0.05; // ±5%
@@ -102,7 +106,9 @@ createApp({
                 trends[cur] = (rates[cur] - oldRate) / oldRate;
             });
             updatePNL();
-            showAlert('Market Alert', 'Significant market volatility detected! Rates have shifted.', 'warning');
+            if (withAlert) {
+                showAlert('Market Volatility', 'Central banks have adjusted rates! Market conditions have shifted by ±5%.', 'warning');
+            }
         };
 
         const executeTrade = () => {
@@ -111,7 +117,7 @@ createApp({
             const fee = feeAmount.value;
             const result = previewResult.value;
 
-            // Update Portfolio
+            // Update Holdings
             portfolio.holdings[trade.from] -= trade.amount;
             portfolio.holdings[trade.to] += result;
             
@@ -123,52 +129,52 @@ createApp({
                 to: trade.to,
                 amount: trade.amount,
                 result: result,
-                fee: fee
+                fee: fee,
+                feePercent: currentFee.value
             };
 
             history.value.unshift(log);
             
             if (currentFee.value > 0.015) {
-                showAlert('High Service Fee', `Note: This transaction incurred a ${formatPercent(currentFee.value)} service fee.`, 'warning');
+                showAlert('High Service Fee', `This transaction incurred a higher-than-average fee of ${formatPercent(currentFee.value)}.`, 'warning');
             }
 
-            // Sync balance (simplified to USD value)
-            updateBalance();
+            updatePNL();
             saveData();
             
             trade.amount = null;
         };
 
-        const updateBalance = () => {
+        const updatePNL = () => {
             let totalUSD = 0;
             for (const [cur, amount] of Object.entries(portfolio.holdings)) {
                 totalUSD += amount / rates[cur];
             }
             portfolio.balance = totalUSD;
-        };
-
-        const updatePNL = () => {
-            // Profit/Loss based on current market value of holdings vs initial 10k
-            updateBalance();
             portfolio.pnl = portfolio.balance - 10000;
         };
 
         const resetPortfolio = () => {
-            if (confirm("Are you sure you want to reset your portfolio? This will clear all history.")) {
-                portfolio.balance = 10000;
-                portfolio.pnl = 0;
-                portfolio.holdings = { USD: 10000, EUR: 0, GBP: 0, JPY: 0, CAD: 0 };
+            if (confirm("Reset simulation? This will restore your $10,000 USD balance and clear history.")) {
+                Object.assign(portfolio, {
+                    balance: 10000,
+                    pnl: 0,
+                    holdings: { USD: 10000, EUR: 0, GBP: 0, JPY: 0, CAD: 0 }
+                });
                 history.value = [];
                 saveData();
-                location.reload();
+                showAlert('Portfolio Reset', 'Your simulation has been reset to initial conditions.', 'info');
             }
         };
 
         const toggleTheme = () => {
             isDark.value = !isDark.value;
+            applyTheme();
+        };
+
+        const applyTheme = () => {
             document.body.className = isDark.value ? 'dark-theme' : 'light-theme';
             localStorage.setItem('theme', isDark.value ? 'dark' : 'light');
-            // Re-init icons
             setTimeout(() => lucide.createIcons(), 0);
         };
 
@@ -187,7 +193,10 @@ createApp({
             return new Intl.NumberFormat('en-US', { style: 'currency', currency: cur }).format(val);
         };
         const formatPercent = (val) => (val * 100).toFixed(2) + '%';
-        const formatTime = (ts) => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const formatTime = (ts) => {
+            const date = new Date(ts);
+            return `${date.toLocaleDateString()} ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+        };
         const getFlag = (cur) => {
             const flags = { USD: '🇺🇸', EUR: '🇪🇺', GBP: '🇬🇧', JPY: '🇯🇵', CAD: '🇨🇦' };
             return flags[cur] || '🏳️';
@@ -197,17 +206,16 @@ createApp({
 
         // --- Lifecycle ---
         onMounted(() => {
-            // Init theme
             const savedTheme = localStorage.getItem('theme');
-            if (savedTheme === 'light') toggleTheme();
+            isDark.value = savedTheme !== 'light';
+            applyTheme();
             
-            lucide.createIcons();
             fetchRates();
             updatePNL();
         });
 
-        // Watch for changes to icons
-        watch([isDark, history], () => {
+        // Keep icons updated when history changes
+        watch(history, () => {
             setTimeout(() => lucide.createIcons(), 0);
         }, { deep: true });
 
