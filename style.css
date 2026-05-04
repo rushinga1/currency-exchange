@@ -19,7 +19,7 @@
     --text-secondary: #64748b;
     --accent-primary: #4f46e5;
     --accent-secondary: #db2777;
-    --border-color: rgba(0, 0, 0, 0.05);
+    --border-color: rgba(0, 0, 0, 0.08);
 }
 
 * {
@@ -37,6 +37,7 @@ body {
     min-height: 100vh;
     background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.15), transparent),
                 radial-gradient(circle at bottom left, rgba(236, 72, 153, 0.1), transparent);
+    background-attachment: fixed;
 }
 
 [v-cloak] { display: none; }
@@ -82,16 +83,19 @@ header {
 }
 
 .hero h1 {
-    font-size: 3rem;
+    font-size: clamp(2rem, 5vw, 3.5rem);
     background: linear-gradient(to right, var(--accent-primary), var(--accent-secondary));
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     margin-bottom: 1rem;
+    font-weight: 800;
 }
 
 .hero p {
     color: var(--text-secondary);
     font-size: 1.1rem;
+    max-width: 600px;
+    margin: 0 auto;
 }
 
 /* Dashboard Grid */
@@ -120,19 +124,29 @@ header {
     border: 1px solid var(--border-color);
     border-radius: 1.5rem;
     padding: 1.5rem;
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease;
 }
 
 .glass:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4);
+    transform: translateY(-8px);
+    box-shadow: 0 20px 40px 0 rgba(0, 0, 0, 0.3);
 }
 
 .card h2 {
     font-size: 1.25rem;
     margin-bottom: 1.5rem;
     color: var(--text-primary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
 }
 
 /* Rates Table */
@@ -151,23 +165,33 @@ th {
     font-weight: 500;
     padding: 1rem 0;
     border-bottom: 1px solid var(--border-color);
+    font-size: 0.85rem;
+    text-transform: uppercase;
 }
 
 td {
     padding: 1rem 0;
     border-bottom: 1px solid var(--border-color);
+    transition: all 0.2s;
+}
+
+tr:hover td {
+    background: rgba(255, 255, 255, 0.03);
 }
 
 .currency-info {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.75rem;
 }
 
-.flag { font-size: 1.2rem; }
+.flag { 
+    font-size: 1.5rem;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+}
 
-.pos { color: var(--success); }
-.neg { color: var(--danger); }
+.pos { color: var(--success); font-weight: 600; }
+.neg { color: var(--danger); font-weight: 600; }
 
 /* Exchange Form */
 .exchange-form {
@@ -188,21 +212,27 @@ td {
     border-radius: 0.75rem;
     border: 1px solid var(--border-color);
     overflow: hidden;
+    transition: border-color 0.3s;
+}
+
+.input-wrapper:focus-within {
+    border-color: var(--accent-primary);
 }
 
 select, input {
     background: transparent;
     border: none;
     color: inherit;
-    padding: 0.75rem;
+    padding: 1rem;
     font-family: inherit;
-    font-size: 1rem;
+    font-size: 1.1rem;
 }
 
 select {
-    width: 80px;
+    width: 100px;
     border-right: 1px solid var(--border-color);
     cursor: pointer;
+    font-weight: 600;
 }
 
 input {
@@ -212,15 +242,24 @@ input {
 
 .output-preview {
     flex: 1;
-    padding: 0.75rem;
+    padding: 1rem;
     background: rgba(255, 255, 255, 0.05);
-    font-weight: 600;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    color: var(--accent-primary);
 }
 
 .swap-icon {
     display: flex;
     justify-content: center;
     color: var(--text-secondary);
+    animation: bounce 2s infinite;
+}
+
+@keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(5px); }
 }
 
 .fee-info {
@@ -228,8 +267,9 @@ input {
     justify-content: space-between;
     font-size: 0.9rem;
     color: var(--text-secondary);
-    padding: 0.5rem;
-    border-radius: 0.5rem;
+    padding: 0.75rem;
+    border-radius: 0.75rem;
+    background: rgba(255, 255, 255, 0.02);
 }
 
 .high-fee {
@@ -240,40 +280,55 @@ input {
 }
 
 @keyframes pulse {
-    0% { opacity: 1; }
-    50% { opacity: 0.7; }
-    100% { opacity: 1; }
+    0% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+    100% { transform: scale(1); }
 }
 
 /* Buttons */
 .btn {
-    padding: 0.75rem 1.5rem;
+    padding: 1rem 1.5rem;
     border-radius: 0.75rem;
     border: none;
     font-family: inherit;
-    font-weight: 600;
+    font-weight: 700;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
 }
 
 .btn-primary {
     background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
     color: white;
+    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
 }
 
 .btn-primary:hover {
     filter: brightness(1.1);
-    transform: scale(1.02);
+    transform: scale(1.02) translateY(-2px);
+    box-shadow: 0 8px 25px rgba(99, 102, 241, 0.4);
+}
+
+.btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
 }
 
 .btn-accent {
     background: rgba(99, 102, 241, 0.1);
     border: 1px solid var(--accent-primary);
     color: var(--accent-primary);
+}
+
+.btn-accent:hover {
+    background: var(--accent-primary);
+    color: white;
 }
 
 .btn-outline {
@@ -289,28 +344,39 @@ input {
     cursor: pointer;
     padding: 0.5rem;
     border-radius: 0.5rem;
-    transition: background 0.2s;
+    transition: all 0.2s;
 }
 
-.icon-btn:hover { background: rgba(255, 255, 255, 0.1); }
+.icon-btn:hover { 
+    background: rgba(255, 255, 255, 0.1); 
+    color: var(--text-primary);
+}
+
+.icon-btn.mini i { width: 18px; height: 18px; }
 
 .full-width { width: 100%; }
 
 /* Portfolio Stats */
 .stat {
     margin-bottom: 1.5rem;
+    padding: 1.5rem;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 1rem;
+    border: 1px solid var(--border-color);
 }
 
 .stat label {
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     color: var(--text-secondary);
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.1em;
+    display: block;
+    margin-bottom: 0.5rem;
 }
 
 .stat .value {
-    font-size: 2rem;
-    font-weight: 700;
+    font-size: 2.2rem;
+    font-weight: 800;
 }
 
 /* History List */
@@ -320,22 +386,44 @@ input {
     padding-right: 0.5rem;
 }
 
+.history-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.history-list::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 3px;
+}
+
 .history-item {
-    padding: 1rem 0;
+    padding: 1rem;
     border-bottom: 1px solid var(--border-color);
     display: flex;
     justify-content: space-between;
     align-items: center;
+    border-radius: 0.75rem;
+    transition: background 0.2s;
+}
+
+.history-item:hover {
+    background: rgba(255, 255, 255, 0.03);
 }
 
 .time {
     font-size: 0.75rem;
     color: var(--text-secondary);
+    display: block;
+    margin-bottom: 0.25rem;
+}
+
+.log-details p {
+    font-weight: 600;
 }
 
 .log-fee {
     font-size: 0.8rem;
     color: var(--text-secondary);
+    text-align: right;
 }
 
 /* Alerts */
@@ -345,21 +433,36 @@ input {
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(0, 0, 0, 0.6);
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 1000;
-    backdrop-filter: blur(4px);
+    backdrop-filter: blur(8px);
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
 }
 
 .alert-card {
     max-width: 400px;
     width: 90%;
     text-align: center;
+    padding: 2.5rem;
+    animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
 }
 
 .alert-card.warning { border-color: var(--danger); }
+.alert-card h3 { margin-bottom: 1rem; font-size: 1.5rem; }
+.alert-card p { margin-bottom: 1.5rem; color: var(--text-secondary); }
 
 /* Utilities */
 .loading {
@@ -369,4 +472,10 @@ input {
 @keyframes spin {
     from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
+}
+
+.empty-state {
+    text-align: center;
+    padding: 3rem 0;
+    color: var(--text-secondary);
 }
